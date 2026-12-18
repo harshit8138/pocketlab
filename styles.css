@@ -241,3 +241,73 @@ body[data-lab=kinetics] #toast{bottom:4px}
   footer{flex-wrap:wrap}
   #model{order:3;width:100%;justify-content:center}
 }
+
+/* The experiment stays visible while a trial is running. */
+#challenges{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 48%,var(--line))}
+#score{font:600 12px var(--mono)}
+#track h3,#log h3{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:20px 0 6px}
+#track h3:first-child{margin-top:0}
+#track button{width:100%;text-align:left;justify-content:start;min-height:44px;font-size:14px;gap:10px;padding:6px 4px;border-top:1px solid #34414e;border-radius:0;color:var(--ink)}
+#track small{margin-left:auto}
+#track span{color:var(--muted);width:20px;font:13px var(--mono);flex-shrink:0}
+#track span svg,#track button[aria-current]{color:var(--mint)}
+dialog:has(#track){max-height:86dvh}
+#track button{scroll-margin-block-start:74px}
+dialog:has(#track) .deck{position:sticky;top:0;z-index:1;background:#19222c}
+.testing #modes{justify-content:space-between}
+.testing #modes button{color:var(--ink);font-size:14px}
+.testing #hypothesis h2{margin:5px 0 3px}
+.testing #controls{flex:0;display:block}
+.testing #controls .group{gap:9px}
+.testing #scene{touch-action:pan-y}
+#trial{padding:16px 22px;border-top:1px solid var(--line);font-size:14px;line-height:1.5}
+.trialButtons,.fine{display:flex;gap:8px}
+.fine{justify-content:space-between}
+.fine button{min-height:36px;font:600 13px var(--mono)}
+#test{flex:1;background:var(--accent);color:#0c2022}
+.primary:hover{background:var(--accent)}
+#clue:not(:empty),#outcome{margin-top:14px}
+#clue{color:#ffda8c}
+#outcome b{color:var(--accent);display:block}
+#log div{font:12px/1.55 var(--mono);padding:6px 0;color:#c6d5e2;white-space:pre-wrap;border-top:1px solid var(--line)}
+.follow{padding:4px 0;margin-top:6px;justify-content:start;text-align:left;color:var(--accent);font-size:14px}
+body[data-lab=flight] #view{background:#101820}
+body[data-lab=flight] #controls .group:last-child button{width:100%;background:var(--accent);color:#0c2022}
+body.testing[data-lab=flight] #controls .fine button{width:auto;background:#1b2530;color:var(--ink)}
+@media(max-width:1120px){
+  .actions{gap:7px}.actions button{padding:0 10px;font-size:13px}
+  nav button{padding:0 10px}
+  #trial{padding:16px}
+}
+@media(max-width:970px){
+  #share svg,#lens svg{display:none}
+  .actions button{padding:0 8px;font-size:12px}
+  h1{font-size:28px}
+  nav button{gap:5px;font-size:14px;padding:0 7px}
+  #score{display:none}
+}
+@media(max-width:740px){
+  .actions{width:100%}.actions button{flex:auto}
+  nav{gap:3px}
+  #score{display:block}
+}
+@media(max-width:580px){
+  .actions{gap:5px}.actions button{padding:0 5px;gap:5px}
+  nav button{font-size:13px;gap:4px}
+  nav img{width:19px;height:19px}
+  #score{display:none}
+  #lens .toggle{width:29px;height:18px}
+  #lens .toggle:after{width:12px;height:12px}
+  #lens[aria-checked=true] .toggle:after{transform:translateX(11px)}
+  #track small{display:none}
+  .testing #hypothesis{font-size:14px}
+  .testing #modes{height:44px;padding:0 12px}
+  #track button{font-size:13px}
+  body[data-lab=flight]:not(.focus) #view{min-height:calc(51vw + 85px)}
+}
+@media(max-width:380px){
+  .actions button{font-size:11px;gap:3px;padding:0 3px}
+  #challenges svg{width:15px}
+  nav button{font-size:12px;gap:2px}
+  nav img{width:16px;height:16px}
+}

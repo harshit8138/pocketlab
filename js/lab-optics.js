@@ -45,6 +45,7 @@ export const fields={
   lx:[58,742,106],ly:[48,352,237],px:[134,666,400],py:[125,275,197],
   ax:[55,745,221],ay:[54,346,315],bx:[55,745,589],by:[54,346,89]
 };
+export function materialName(id){return materials[id].label}
 export function refractiveIndex(material,nm){
   return materials[material].index(nm/1000);
 }

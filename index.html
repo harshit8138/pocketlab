@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#090D16">
-  <meta name="description" content="Test a hypothesis in a pocket-sized laboratory for light, electricity and molecules.">
+  <meta name="description" content="Test a hypothesis in a pocket-sized laboratory for light, electricity, molecules and motion.">
   <title>PocketLab: The Hypothesis &amp; Experiment Workbench</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="data:,">
@@ -28,6 +28,7 @@
   <section class="intro">
     <div><div class="eyebrow">STATION <span id="num"></span></div><h1></h1></div>
     <div class="actions">
+      <button id="challenges"><span data-icon="target"></span>Challenges <span id="score"></span></button>
       <button id="lens" role="switch" aria-checked="false"><span data-icon="scan"></span>X-Ray Math<i class="toggle"></i></button>
       <button id="share"><span data-icon="share"></span>Share puzzle</button>
     </div>
@@ -49,6 +50,7 @@
     <aside class="panel">
       <div class="deck"><span data-icon="sliders"></span><h2 id="deck-title">Controls</h2><button id="reset" title="Reset experiment"><span data-icon="reset"></span>Reset</button></div>
       <div id="controls"></div>
+      <section id="trial" hidden></section>
     </aside>
   </div>
   <footer>
