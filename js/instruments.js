@@ -8,7 +8,7 @@ function question(name,question,answers,result,setup,change,why){
   return {name,question,answers,setup,run(s){Object.assign(s,change)},
     observe(s,m){return [result,why(m.reading)]}};
 }
-function station(data){
+export function station(data){
   const {measure,view,inputs,read}=data;
   return {...data,deck:data.name+' settings',hintIcon:'scan',keys:'Adjust the controls to compare the readings.',
     metrics:read.map(([label],i)=>[label,['wave','target','angle'][i],[data.color,'#f7c669','#6ee6cc'][i]]),
@@ -18,11 +18,11 @@ function station(data){
       return groups;
     },
     create(s){return {time:0,reading:measure(s)}},
-    update(s,m,dt){m.time+=dt;m.reading=measure(s)},
+    update(s,m,dt){m.time+=dt;m.reading=measure(s);data.motion?.(s,m,dt)},
     draw(c,s,m,lens,t,locked){
       const r=measure(s);
       const art=drawing(c,data.color);
-      view(art,s,r,t&&!locked?m.time:0,locked);
+      view(art,s,r,t&&!locked?m.time:0,locked,m);
       if(!locked&&lens)art.text(data.equation(s,r),400,354,data.color,22);
       return read.map(([label,unit,d=2],i)=>locked?'—':num(r[i],d)+unit);
     }
@@ -261,27 +261,21 @@ const heat=station({
 
 const orbit=station({
   name:'Orbit',title:'Satellite orbits',color:'#baa7ff',
-  hint:'The moving dot marks a satellite. One lap is one orbit.',
-  explanation:'<p>These are circular orbits around a spherical body. Radius starts at its center and uses Earth radii of 6,371 km. The body has Earth’s size and adjustable mass. We neglect air drag and other bodies. Playback compresses hours into seconds. The dashed ring is a reference orbit at 3 Earth radii.</p>',
+  hint:'One lap is one orbit.',
+  comparison:'Gold follows your pinned orbit. Change the radius and compare lap times.',
+  explanation:'<p>These are circular orbits around a spherical body. Radius starts at its center and uses Earth radii of 6,371 km. The body has Earth’s size and adjustable mass. We neglect air drag and other bodies. Playback compresses hours into seconds. The dashed half is behind the planet. Pin readings to run a gold marker with your original settings beside the satellite. They share a distance scale and a clock. The camera zooms out as you enlarge the orbit. Diagrams show circular orbits at each setting, without modeling a transfer burn.</p>',
   fields:{radius:[11,120,30],mass:[1,40,10],sat:[10,1000,100,10]},
   inputs:[{key:'radius',label:'Orbit radius',format:v=>(v/10).toFixed(1)+' R⊕'},{key:'mass',label:'Planet mass',format:v=>(v/10).toFixed(1)+' Earths'},knob('sat','Satellite mass',' kg')],
   measure(s){const r=6371*s.radius/10,mu=398600.44*s.mass/10,v=Math.sqrt(mu/r);return [tau*r/v/3600,v,r-6371]},
   read:[['Orbit time',' h'],['Speed',' km/s'],['Altitude',' km',0]],
   equation:()=> 'v = √(GM/r)     T = 2πr/v',
-  view({c,line,ball,dot,rect,text,grey,accent},s,[period],t,locked){
-    for(let j=0;j<86;j++)dot(42+(j*177.7)%725,53+(j*89.3)%262,j%7===0?1.9:.85,'#bdcdea');
-    const cx=310,cy=188,r=141/Math.max(3,s.radius/10),R=r*s.radius/10;
-    for(const d of [3*r,R]){
-      c.beginPath();c.arc(cx,cy,d,0,tau);c.setLineDash(d===R?[]:[6,6]);c.strokeStyle=d===R?accent:'#50627c';c.lineWidth=2;c.stroke();c.setLineDash([]);
-    }
-    ball(cx,cy,r,'#448bd4');
-    c.save();c.translate(cx,cy);c.rotate(locked?0:tau*t/Math.max(.9,period*.6));
-    line(0,0,R,0,'#dae6ff77',1.5);c.translate(R,0);
-    rect(-9,-23,18,46,'#3455a6',2,'#94c6ef');
-    for(let i=-2;i<=2;i++)line(-8,i*8,8,i*8,'#87aadc',1);
-    rect(-11,-7,22,14,'#e7d79d');c.restore();
-    text('Planet mass',614,112,grey);text(s.mass/10+' × Earth',614,148,accent,26);
-    text('Orbit radius',614,214,grey);text(s.radius/10+' × Earth',614,250,accent,26);
+  // Custom sky renderer is registered with the other stations.
+  motion(s,m,dt){
+    if(m.held)return;
+    const advance=(angle,hours)=>(angle+tau*dt/(hours*.68))%tau;
+    m.angle=advance(m.angle??.38,m.reading[0]);
+    const ref=m.referenceRun;
+    if(ref)ref.angle=advance(ref.angle,ref.period);
   },
   mysteries:[
     question('Higher','Move a satellite from 3 to 6 Earth radii. How does its orbital speed change?',['Slower','Faster','Same'],0,{},{radius:60},r=>'Farther out, the pull is weaker. A circular orbit needs only '+num(r[1])+' km/s instead of 4.57.'),

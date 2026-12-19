@@ -1,7 +1,7 @@
 const prefix='pocketlab:'+self.registration.scope+':';
-const version=prefix+'v6';
+const version=prefix+'v7';
 const files=['./','./index.html','./styles.css','./manifest.json','./js/main.js',
-  './js/lab-optics.js','./js/lab-circuits.js','./js/lab-kinetics.js','./js/lab-flight.js','./js/challenges.js','./js/instruments.js','./js/investigations.js','./experiments.html'];
+  './js/lab-optics.js','./js/lab-circuits.js','./js/lab-kinetics.js','./js/lab-flight.js','./js/challenges.js','./js/instruments.js','./js/investigations.js','./experiments.html','./js/playgrounds.js','./js/handles.js','./js/space.js'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(version).then(cache=>cache.addAll(files.map(path=>new Request(path,{cache:'reload'})))).then(()=>self.skipWaiting()));
 });

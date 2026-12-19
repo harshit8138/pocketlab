@@ -1,5 +1,6 @@
 export const name='Flight', title='Projectile Flight', color='#83cbff';
 export const deck='Launch settings';
+export const comparison='The dotted line follows your pinned launch. Try a new angle.';
 export const hint='Launch again to compare your arc with the dotted trail.';
 export const hintIcon='angle', keys='Press Space to launch. Use the controls to set angle, speed and gravity.';
 export const metrics=[['Distance','target',color],['Peak height','angle','#65e5c7'],['Flight time','wave','#ffcb63']];
@@ -57,7 +58,7 @@ export const mysteries=[
    observe(s,sim){return [2,'From '+sim.previous.range.toFixed(1)+' to '+sim.shot.range.toFixed(1)+' m. Twice the sideways speed for twice as long gives four times the distance.']}}
 ];
 export function draw(c,s,sim,lens,t,locked){
-  const {shot,fraction:f}=sim,previous=sim.reference||sim.previous;
+  const {shot,fraction:f}=sim,previous=sim.reference||sim.referenceRun?.shot||sim.previous;
   const small=c.canvas.clientWidth<570;
   const x0=57,ground=319;
   const scale=Math.min(666/Math.max(10,s.target,shot?.range||0,previous?.range||0),

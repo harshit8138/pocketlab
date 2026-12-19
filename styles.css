@@ -407,3 +407,116 @@ body[data-lab=library] .plate[hidden]{display:none}
   .trialButtons button{font-size:14px}
   .intro .actions button{gap:5px}
 }
+
+/* Live exhibit */
+#feature{margin:24px 0 0;position:relative;isolation:isolate;background:#0c1726;overflow:hidden;border:1px solid #354557;border-radius:14px}
+#pass{position:absolute;z-index:-2;right:-1%;top:0;width:70%;height:100%;object-fit:cover}
+#feature:before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#0e1929 30%,#0e1929c9 42%,transparent 65%),linear-gradient(0deg,#050c19af,transparent 30%)}
+.featureInfo{padding:32px 3.4%;width:53%}
+.featureInfo h1{margin:10px 0 8px;font-size:clamp(30px,3.32vw,46px);line-height:1.07;letter-spacing:-1.6px}
+.featureInfo p{color:#c2cfdc;font-size:16px;margin:0 0 24px}
+.featureInfo .eyebrow{color:#9fcdfa}
+.passLabel{display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:15px}
+.passLabel,#passHeight{max-width:338px}
+#passAlt{font:600 16px var(--mono);color:#89ddfd}
+#passHeight{--accent:#93defe;margin:3px 0 16px}
+#openOrbit{padding:0 18px;min-height:43px;font-size:15px}
+.passStats{position:absolute;right:28px;bottom:24px;display:flex;gap:26px;text-shadow:0 2px 5px #000}
+.passStats div{font-size:14px;color:#d9e5ee}
+.passStats strong{display:block;font:700 21px var(--mono);margin-top:3px;color:white}
+#flyPause{position:absolute;right:16px;top:15px;padding:0 7px;min-height:36px;border:1px solid #b3d7ff50;background:#07172880}
+.libhead{padding:30px 0 14px}
+.libhead h2{font-size:29px;letter-spacing:-1px}
+.libhead p{margin-top:3px;font-size:15px}
+#random{border-color:#425362;background:#172531;color:var(--mint);box-shadow:none}
+#random:hover{background:#233544}
+#plates{grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.caption{margin:0 15px 16px;min-height:2.8em;line-height:1.4;font-size:15px}
+.plateName{margin:13px 15px 5px;font-size:19px}
+.plate{border-radius:8px}
+.plate canvas{background-color:#0d171f}
+#filters{margin-bottom:18px}
+#benchTools,#playback{display:flex;align-items:center;gap:7px}
+#benchTools{padding:9px 16px;min-height:54px;border-top:1px solid #303c48}
+#benchTools:has(#playback[hidden]):has(#pin[hidden]){display:none}
+#benchTools button{font-size:14px;min-height:36px;border:1px solid #41515e;padding:0 12px;gap:6px}
+#benchTools [aria-pressed=true]{color:var(--accent);border-color:currentColor}
+#benchTools #pause{position:static;min-width:75px;background:var(--accent);color:#0b1722}
+#pin{margin-left:auto}
+#pin svg{width:17px}
+#metrics .metric .saved{display:block;color:#becbdd;font:13px var(--mono);padding:4px 0 0}
+#scene.draggable{touch-action:none}
+#scene:not(.draggable){touch-action:pan-y}
+#help{position:static;transform:none;width:100%;background:#111c25;min-height:38px;white-space:normal;border-radius:0;justify-content:center;text-align:center;font-size:14px;color:#c1cfdb;padding:7px 12px}
+#help svg{color:var(--accent)}
+body[data-lab=orbit] #view{background:#080e1c}
+#deck-title{font-size:18px}
+.intro{min-height:0;padding:16px 0 20px}
+.intro h1{font-size:clamp(26px,2.6vw,35px);margin-top:2px}
+#allLabs{font-size:14px;color:#adc0cd}
+#allLabs:hover{color:white}
+#metrics{min-height:78px}
+#view{min-height:clamp(352px,44vh,475px)}
+#controls .row button.soft{width:100%}
+#playback:only-child{flex:1}
+#controls .row button.soft:hover{border-color:var(--accent)}
+@media(max-width:1060px){
+  #plates{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .featureInfo{width:54%}
+  .featureInfo p{max-width:360px}
+  #pass{right:-7%;width:75%}
+  #benchTools{padding:8px}
+}
+@media(max-width:850px){
+  #view{min-height:50vw}
+  #plates{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #feature{margin-top:14px}
+  .featureInfo{padding:22px 3%}
+  .featureInfo p{font-size:15px;margin-bottom:16px}
+  #pass{width:76%}
+  .passStats strong{font-size:17px}
+}
+@media(max-width:650px){
+  #feature{display:flex;flex-direction:column;padding-top:clamp(138px,47vw,255px);border-radius:10px}
+  #pass{right:0;width:100%;height:clamp(138px,47vw,255px);object-fit:cover}
+  #feature:before{background:linear-gradient(0deg,#0e1929 0 calc(100% - clamp(138px,47vw,255px)),transparent calc(100% - 22vw))}
+  .featureInfo{width:100%;padding:1px 16px 15px}
+  .featureInfo h1{font-size:clamp(23px,6.7vw,30px);letter-spacing:-.9px;margin:4px 0 6px}
+  .featureInfo .eyebrow{display:none}
+  .featureInfo p{max-width:none;margin:0 0 10px}
+  #passHeight,.passLabel{max-width:100%}
+  #passHeight{margin:0 0 9px}
+  #openOrbit{width:100%}
+  .passStats{top:clamp(89px,32vw,195px);left:16px;bottom:auto;right:auto;gap:25px}
+  .passStats strong{font-size:16px;margin-top:0}
+  .passStats div{font-size:13px}
+  #flyPause{top:10px;right:10px}
+  .libhead{padding:19px 0 8px;gap:7px}
+  .libhead h2{font-size:23px}
+  .libhead p{font-size:14px}
+  #plates{gap:10px}
+  .plateName{margin:10px 11px 4px;font-size:17px}
+  .caption{margin:0 11px 13px;font-size:14px;min-height:0}
+  #filters{margin-bottom:10px}
+  #view{min-height:calc(51vw + 66px)}
+  #benchTools,#playback{gap:5px}
+  #benchTools button{font-size:13px;padding:0 7px;min-height:39px}
+  #benchTools #pause{min-width:54px}
+  #pin svg{display:none}
+  #help{font-size:14px}
+  #metrics .metric .saved{font-size:11px;letter-spacing:-.5px}
+  .intro{padding:10px 0 13px}
+  .metric{min-width:0}
+  #metrics{min-height:68px}
+}
+@media(max-width:370px){
+  #benchTools button{padding:0 4px;font-size:12px}
+  #benchTools{padding:6px}
+  #benchTools #pause{min-width:45px}
+  #metrics .metric .saved{font-size:10px}
+}
+
+@media(min-width:1130px){
+  body:not(.testing) #modes:before{content:'Predict';order:1;border-left:1px solid #405264;margin-left:6px;padding-left:18px;font-size:13px;color:#b4c7d9}
+  #modes button:not(:first-child){order:2}
+}

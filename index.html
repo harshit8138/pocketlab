@@ -26,8 +26,21 @@
 </header>
 <main class="wrap">
   <section id="library" hidden>
+    <section id="feature" aria-label="Satellite experiment">
+      <canvas id="pass" width="1200" height="540" aria-hidden="true"></canvas>
+      <div class="featureInfo">
+        <div class="eyebrow">Earth orbit</div>
+        <h1>How fast is a satellite?</h1>
+        <p>Raise the orbit and watch what happens to the speed.</p>
+        <div class="passLabel"><label for="passHeight">Altitude</label><output id="passAlt" for="passHeight"></output></div>
+        <input type="range" min="11" max="120" value="20" id="passHeight">
+        <button id="openOrbit" class="primary"><span data-icon="play"></span>Explore orbits</button>
+      </div>
+      <div class="passStats"><div>Speed<strong id="passSpeed"></strong></div><div>One orbit<strong id="passTime"></strong></div></div>
+      <button id="flyPause" data-icon="pause" aria-label="Pause satellite preview" aria-pressed="false"></button>
+    </section>
     <div class="libhead">
-      <div><h1>Experiment library</h1><p>12 stations · 36 predictions · 72 challenges</p></div>
+      <div><h2>Experiment library</h2><p>16 stations · 48 predictions · 96 challenges</p></div>
       <button id="random" class="primary"><span data-icon="random"></span>Surprise me</button>
     </div>
     <div id="filters" role="group" aria-label="Filter stations"></div>
@@ -49,10 +62,19 @@
       <div id="view">
         <canvas tabindex="0" id="scene" width="800" height="410" aria-describedby="help"></canvas>
         <div class="live"><b></b><span>Live</span></div>
-        <button id="pause" hidden>Pause</button>
+
         <button id="expand" title="Expand experiment" aria-label="Expand experiment" data-icon="expand"></button>
         <div id="toast" role="status"></div>
-        <div id="help"></div>
+
+      </div>
+      <div id="help"></div>
+      <div id="benchTools">
+        <div id="playback" hidden>
+          <button id="pause">Pause</button>
+          <button id="step" title="Advance 0.05 seconds of playback">Step</button>
+          <button id="slow" aria-pressed="false">¼ speed</button>
+        </div>
+        <button id="pin" aria-pressed="false"><span data-icon="pin"></span><span id="pinText">Pin readings</span></button>
       </div>
       <div id="metrics" role="group" aria-label="Live measurements"></div>
     </section>
@@ -66,7 +88,7 @@
   </div>
   <footer>
     <div id="offline" role="status"><span data-icon="cloud"></span><span>Checking offline status</span></div>
-    <span id="edition">PocketLab 6</span><button id="model">How the model works</button>
+    <span id="edition">PocketLab 7</span><button id="model">How the model works</button>
     <button id="install"><span data-icon="download"></span>Install Lab App</button>
   </footer>
 </main>

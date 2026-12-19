@@ -7,13 +7,19 @@ import * as challenges from './challenges.js';
 
 import * as instruments from './instruments.js';
 import * as investigations from './investigations.js';
-const labs = [optics,circuits,kinetics,flight,...instruments.labs];
-challenges.list.push(...investigations.build(labs));
+import * as space from './space.js';
+import * as handles from './handles.js';
+import * as playgrounds from './playgrounds.js';
+const labs = [optics,circuits,kinetics,flight,...instruments.labs,...playgrounds.createStations(instruments.station)];
+labs[10].draw=(...args)=>space.paint(...args.slice(0,6),labs[10].measure);
+challenges.list.push(...investigations.build(labs),...playgrounds.missions());
 const rank=i=>challenges.list[i].difficulty??Math.floor(i/4);
 const sequence=challenges.list.map((_,i)=>i).sort((a,b)=>rank(a)-rank(b));
 const totalMysteries=labs.length*3;
 const $ = selector => document.querySelector(selector);
 const paths = {
+  pause:'M8 5v14M16 5v14',
+  pin:'M9 3h6l-1 7 4 4H6l4-4-1-7M12 14v7',
   random:'M3 6h3c6 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3',
   mail:'M3 5h18v14H3z M3 6l9 7 9-7',
   sound:'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 5q6 7 0 14',
@@ -66,7 +72,7 @@ const badgeInfo=[
   ['Molecule Maker','Make a product molecule.'],
   ['First Hypothesis','Test a prediction.'],
   ['Lab Explorer','Solve a mystery at each station.'],
-  ['Master Scientist','Investigate all 36 mysteries.']
+  ['Master Scientist','Investigate all 48 mysteries.']
 ];
 let progress={badges:[],solved:[],completed:[],sound:true,lens:false};
 try {
@@ -142,7 +148,7 @@ $('#note').onclick=()=>{
 };
 $('#model').onclick=()=>modal(lab.name+' · How the model works',lab.explanation);
 $('#badges').onclick=()=>modal('Discovery Badges',badgeInfo.map(([title,hint],i)=>
-  '<div class="row">'+(progress.badges.includes(i)?illustration('trophy',26).outerHTML:icon('diamond'))+'<div>'+title+'<small>'+hint+'</small></div>'+(progress.badges.includes(i)?'Earned':'Locked')+'</div>').join('')+'<strong>'+progress.solved.length+' of 36 mysteries explored</strong>');
+  '<div class="row">'+(progress.badges.includes(i)?illustration('trophy',26).outerHTML:icon('diamond'))+'<div>'+title+'<small>'+hint+'</small></div>'+(progress.badges.includes(i)?'Earned':'Locked')+'</div>').join('')+'<strong>'+progress.solved.length+' of 48 mysteries explored</strong>');
 
 const scene=$('#scene'),ctx=scene.getContext('2d');
 let station,lab,state,sim,mode,prediction,locked,challenge,drag,scale,offsetX,offsetY;
@@ -165,12 +171,51 @@ const questions=[
   'What happens when you squeeze a gas?',
   'Does mixing hot and cold always give the average?',
   'Do higher satellites fly faster?',
-  'Can you double a shadow by moving a puppet?'
+  'Can you double a shadow by moving a puppet?',
+  'Where does the energy go at the top of a hill?',
+  'Does a bigger pull make a spring bounce faster?',
+  'Can you make yellow with red and green light?',
+  'Can two waves make perfectly still water?'
 ];
 const themes=['Light & sound','Circuits & matter','Movement','Earth & space'];
-const groups=[[0,7,11],[1,2,8,9],[3,4,5],[6,10,3,4]];
-const order=[10,0,7,6,3,1,11,2,5,8,4,9];
+const groups=[[0,7,11,14,15],[1,2,6,8,9],[3,4,5,12,13],[6,10,3,4]];
+const order=[12,15,14,13,0,10,1,3,6,2,7,11,8,4,5,9];
 let home=false,filter=-1,previousSound;
+const pass=$('#pass'),demo=pass.getContext('2d');
+let lastPreview=-1,passTime=0;
+function demoFrame(now){
+  if(!home||document.hidden||$('#feature').getBoundingClientRect().bottom<0)return;
+  if(lastPreview!==-1&&(api.reduced||$('#flyPause').getAttribute('aria-pressed')==='true'||now-lastPreview<45))return;
+  if(lastPreview>=0)passTime+=Math.min(.08,(now-lastPreview)/1000);
+  lastPreview=now;
+  demo.setTransform(1.5,0,0,1.5,0,0);
+  space.flyby(demo,+$('#passHeight').value,passTime);
+}
+$('#flyPause').onclick=()=>{
+  const stopped=$('#flyPause').getAttribute('aria-pressed')!=='true';
+  $('#flyPause').setAttribute('aria-pressed',stopped);
+  $('#flyPause').setAttribute('aria-label',stopped?'Play satellite preview':'Pause satellite preview');
+  $('#flyPause').innerHTML=icon(stopped?'play':'pause');
+};
+$('#flyPause').hidden=api.reduced;
+function syncPass(){
+  const radius=+$('#passHeight').value;
+  const [hours,speed,alt]=labs[10].measure({radius,mass:10});
+  $('#passSpeed').textContent=speed.toFixed(2)+' km/s';
+  $('#passTime').textContent=hours.toFixed(2)+' h';
+  $('#passAlt').textContent=Math.round(alt).toLocaleString('en-US')+' km';
+  $('#passHeight').style.setProperty('--p',(radius-11)*100/109+'%');
+  $('#passHeight').setAttribute('aria-valuetext',$('#passAlt').textContent);
+  lastPreview=-1;
+}
+syncPass();
+$('#passHeight').oninput=syncPass;
+$('#openOrbit').onclick=()=>{
+  const setup={...defaults(labs[10]),radius:+$('#passHeight').value};
+  if(location.protocol!=='about:')history.pushState(null,'','#lab=11');
+  switchLab(10,setup);window.scrollTo(0,0);
+};
+
 function playPair(a,b){
   if(!progress.sound){notify('Enable sound in the top bar to listen.');return}
   unlockAudio();
@@ -193,11 +238,14 @@ function thumbnail(module){
   const quiet={award(){},tone(){},reduced:true};
   if(module===flight){s.pitch=46;module.launch(s,m,quiet)}
   if(module===optics)s.material=3;
+  if(module.name==='Springs')m.time=3.8;
   module.update(s,m,.16,quiet);
+  if(module.name==='Springs')m.time=4;
+  if(module.name==='Energy')module.update(s,m,.65,quiet);
   c.translate(0,-19);
   // The compact plates show the instruments. Full readouts live on the bench.
   c.fillText=()=>{};
-  module.draw(c,s,m,false,0,false,false);
+  module.draw(c,s,m,false,1,false,false);
   return pic;
 }
 function completedAt(i){
@@ -241,14 +289,8 @@ for(const [i,name] of ['All stations',...themes].entries()){
   $('#filters').append(b);
 }
 function showLab(i){
-  const restore=(i===station?mode:sessions[i]?.mode)>=0;
   switchLab(i);
-  if(!restore){
-    // Start with an observation to test. Free Play is always one tap away.
-    const featured=[2,2,2,1,3,1,1,1,1,1,1,1][i];
-    const first=[featured,1,2,3].find(n=>!progress.solved.includes(i*3+n));
-    if(first)chooseMode(first);
-  }
+  if(locked)chooseMode(0);
   window.scrollTo(0,0);
 }
 function showRelated(){
@@ -320,7 +362,8 @@ function challengeHash(){
 }
 function renderStation(){
   showRelated();
-  previousStill=null;drag=null;
+  previousStill=null;drag=null;sim.held=false;
+  if(sim.paused===undefined&&api.reduced&&hasPlayback()&&lab!==flight)sim.paused=true;
   if(location.protocol!=='about:'&&(challenge||location.hash.startsWith('#challenge='))){
     const hash=challenge?challengeHash():'#lab='+(station+1);
     if(location.hash!==hash){
@@ -332,7 +375,7 @@ function renderStation(){
   $('.live').classList.toggle('idle',locked);
   $('#view').scrollLeft=0;
   $('#modes').innerHTML=['Free Play',...lab.mysteries.map(m=>m.name)].map((label,i)=>
-    '<button aria-pressed="'+(i===mode)+'" title="'+(i?'Mystery '+i+' · '+label:'Free Play')+'">'+
+    '<button aria-label="'+(i?'Predict · '+label:label)+'" aria-pressed="'+(i===mode)+'" title="'+(i?'Predict · '+label:'Free Play')+'">'+
     (!i?icon('play'):progress.solved.includes(station*3+i)?icon('check'):'<span class="number">0'+i+'</span>')+label+'</button>').join('');
   [...$('#modes').children].forEach((btn,i)=>btn.onclick=()=>{
     chooseMode(i);
@@ -343,15 +386,12 @@ function renderStation(){
     $('#backList').onclick=showChallenges;
     $('#leave').onclick=()=>chooseMode(0);
   }
-  $('#pause').hidden=lab!==kinetics||locked||!!challenge;
+
   updatePause();
-  $('#help').innerHTML=locked?'Pick a prediction above to start.':icon(lab.hintIcon)+lab.hint;
-  if(challenge)$('#help').textContent=lab===kinetics?'Each trial starts with the same particles.':lab===flight?(sim.reference?'The dotted arc is the 25° reference shot.':'Launch again to compare with the dotted trail.'):'Use the controls to test your solution.';
-  scene.title=challenge?challenge.rule.goal:lab.keys;
-  scene.setAttribute('aria-label',lab.title+'. '+scene.title);
+
   $('#metrics').innerHTML=lab.metrics.map(([label,glyph,color])=>
-    '<div class="metric" style="color:'+color+'"><span>'+icon(glyph)+'</span><div><small>'+label+'</small><strong></strong></div></div>').join('');
-  metrics=[...document.querySelectorAll('.metric strong')];
+    '<div class="metric" style="color:'+color+'"><span>'+icon(glyph)+'</span><div><small>'+label+'</small><strong></strong><span class="saved" hidden></span></div></div>').join('');
+  metrics=[...document.querySelectorAll('.metric strong')];showPin();
   document.body.classList.toggle('testing',!!challenge);
   $('#trial').hidden=!challenge;
   $('#deck-title').textContent=challenge?'Your experiment':lab.deck;
@@ -484,7 +524,7 @@ function renderTrial(){
       const next=[...rest,...sequence].find(i=>!progress.completed.includes(i))??-1;
       const go=document.createElement('button');
       go.className='follow';go.id='next';
-      go.textContent=next<0?(progress.completed.length===challenges.list.length?'All 72 solved · Review':'All challenges')+'':'Next · '+challenges.list[next].title+'';
+      go.textContent=next<0?(progress.completed.length===challenges.list.length?'All 96 solved · Review':'All challenges')+'':'Next · '+challenges.list[next].title+'';
       go.onclick=()=>next<0?showChallenges():openChallenge(next);
       box.append(go);
     }
@@ -500,8 +540,10 @@ function renderTrial(){
 function runTrial(){
   if(!challenge||challenge.running)return;
   challenge.running=true;
+  if(lab===flight||lab===kinetics)sim.paused=false;
+  updatePause();
   if(lab===kinetics){
-    sim=lab.create(state);
+    const savedPin=sim.pinned;sim=lab.create(state);sim.pinned=savedPin;
     challenge.left=240;challenge.ticks=0;
     updatePause();
   }else if(lab===flight)flight.launch(state,sim,api);
@@ -531,18 +573,53 @@ function finishTrial(){
   if(!document.body.classList.contains('focus'))$('#trial').scrollIntoView({block:'nearest'});
 }
 
+const animated=[2,3,4,7,8,10,12,13,15];
+function hasPlayback(){
+  return !locked&&animated.includes(station)&&!(challenge&&(lab===kinetics||lab===flight));
+}
 function updatePause(){
-  if(lab!==kinetics)return;
-  if(challenge){
-    $('.live span').textContent=challenge.running?'Testing':challenge.log.length?'Paused':'Ready';
-    $('.live').classList.toggle('idle',!challenge.running);
-    return;
-  }
-  $('.live').classList.toggle('idle',locked||!!sim.paused);
-  $('#pause').textContent=sim.paused?'Resume':'Pause';
-  $('.live span').textContent=locked?'Predict':sim.paused?'Paused':'Live';
+  const live=$('.live span'),panel=$('#playback'),paused=sim.paused;
+  panel.hidden=!hasPlayback();
+  $('#pin').hidden=locked;
+  $('#pause').textContent=paused?'Play':'Pause';
+  $('#step').disabled=!paused;
+  $('#slow').setAttribute('aria-pressed',!!sim.slow);
+  live.textContent=locked?'Predict':challenge?.running?'Testing':
+    challenge&&lab===kinetics?challenge.log.length?'Measured':'Ready':
+    paused?'Paused':sim.slow?'Slow motion':'Live';
+  $('.live').classList.toggle('idle',locked||!!paused);
 }
 $('#pause').onclick=()=>{sim.paused=!sim.paused;updatePause()};
+$('#step').onclick=()=>{sim.step=(sim.step||0)+.05};
+$('#slow').onclick=()=>{sim.slow=!sim.slow;updatePause()};
+function showPin(){
+  const dragHint=handles.guidance(station,challenge?.rule.keys);
+  const comparing=sim.pinned&&lab.comparison&&(!challenge||dragHint)&&!(lab===flight&&sim.reference);
+  const tip=comparing?lab.comparison:dragHint||(challenge?'Adjust the controls, then test your result.':lab.hint);
+  $('#help').innerHTML=locked?'Choose a prediction, then run the test.':icon(comparing?'pin':dragHint?'move':lab.hintIcon)+tip;
+  scene.classList.toggle('draggable',!!dragHint&&!locked);
+  scene.title=locked?'Choose a prediction':tip;
+  scene.setAttribute('aria-label',lab.title+'. '+scene.title+' '+lab.keys);
+  previousStill=null;
+  $('#pin').setAttribute('aria-pressed',!!sim.pinned);
+  $('#pinText').textContent=sim.pinned?'Clear pin':'Pin readings';
+  for(const [i,node] of metrics.entries()){
+    const saved=node.parentElement.querySelector('.saved');
+    saved.hidden=!sim.pinned;
+    saved.textContent=sim.pinned?'Pin · '+sim.pinned[i]:'';
+  }
+}
+$('#pin').onclick=()=>{
+  if(sim.pinned){sim.pinned=null;sim.referenceRun=null}
+  else{
+    const values=metrics.map(el=>el.textContent);
+    if(values.every(x=>x==='—'||!x)){notify('Run the experiment to get a reading first.');return}
+    sim.pinned=values;
+    sim.referenceRun={state:{...state},angle:sim.angle??.38,side:sim.side||1,
+      period:sim.reading?.[0],shot:sim.shot};
+  }
+  showPin();
+};
 $('#reset').onclick=()=>start(mode,null,challenge?.id,challenge?.rule.variant);
 function expand(){
   const on=document.body.classList.toggle('focus');
@@ -588,7 +665,7 @@ function controls(){
       box.append(row);
       if(type==='action'){
         const b=document.createElement('button');b.className='soft';row.append(b);
-        b.onclick=()=>{item.action(api);refresh.forEach(f=>f())};
+        b.onclick=()=>{if(lab===flight){sim.paused=false;updatePause()}item.action(api);refresh.forEach(f=>f())};
         refresh.push(()=>b.textContent=item.text());continue;
       }
       const caption=document.createElement(type==='choice'?'span':'label');
@@ -634,7 +711,7 @@ function controls(){
           const fine=document.createElement('div');fine.className='fine';
           for(const sign of [-1,1]){
             const b=document.createElement('button');
-            b.className='soft';b.textContent=(sign<0?'−':'+')+step+unit;
+            b.className='soft';b.textContent=(sign<0?'−':'+')+format(step);
             b.setAttribute('aria-label',label+' '+b.textContent);
             b.onclick=()=>setField(key,state[key]+step*sign);
             fine.append(b);
@@ -670,27 +747,59 @@ function point(e){
   const y=rotated()?rect.right-e.clientX:e.clientY-rect.top;
   return [(x-offsetX)/scale,(y-offsetY)/scale];
 }
-scene.onpointerdown=e=>{
-  if(locked||drag||challenge)return;
-  const target=lab.hit?.(state,...point(e));
-  if(target){
-    scene.setPointerCapture(e.pointerId);
-    drag={target,id:e.pointerId,origin:point(e),start:{...state}};
-    lab.select?.(state,sim,target,api);
-    if(target==='dial')lab.move(state,drag,...point(e));
-    controls();
+function allows(k){return !challenge||challenge.rule.keys.includes(k)}
+function hitAt(x,y){
+  if(locked||challenge?.running)return null;
+  if(lab===optics||lab===circuits){
+    const k=lab.hit(state,x,y);
+    if(!challenge||k==='f'||(lab===circuits&&allows(k))||(k==='dial'&&allows('angle')))return k;
+    return null;
   }
+  return handles.pick(station,state,x,y,allows,space);
+}
+function dragField(k,value){
+  if(!allows(k))return false;
+  const [lo,,,step=1]=lab.fields[k];
+  setField(k,lo+Math.round((value-lo)/step)*step);
+  return true;
+}
+function moveDrag(x,y){
+  if(lab===optics){
+    lab.move(state,drag,x,y);refresh.forEach(f=>f());
+  }else if(lab!==circuits){
+    handles.move(station,drag,x,y,sim,dragField,space);
+    if(lab.measure)lab.update(state,sim,0,api);
+  }
+}
+scene.onpointerdown=e=>{
+  if(locked||drag||challenge?.running)return;
+  const pos=point(e),target=hitAt(...pos);
+  if(!target)return;
+  scene.setPointerCapture(e.pointerId);
+  drag={target,id:e.pointerId,origin:pos,start:{...state},current:state};
+  sim.held=true;
+  lab.select?.(state,sim,target,api);
+  if(lab===optics||lab===circuits)controls();
+  if(lab!==optics||target==='dial')moveDrag(...pos);
 };
 scene.onpointermove=e=>{
-  if(locked||challenge){scene.style.cursor='default';return}
-  if(drag?.id===e.pointerId){
-    lab.move?.(state,drag,...point(e));refresh.forEach(f=>f());
-  }
-  scene.style.cursor=drag?'grabbing':lab.hit?.(state,...point(e))?'grab':'default';
+  if(locked||challenge?.running){scene.style.cursor='default';return}
+  const pos=point(e);
+  if(drag?.id===e.pointerId)moveDrag(...pos);
+  scene.style.cursor=drag?'grabbing':hitAt(...pos)?'grab':'default';
 };
-scene.onlostpointercapture=()=>{drag=null};
+scene.onpointerup=e=>{
+  if(drag?.id===e.pointerId&&lab===flight&&!challenge){
+    sim.paused=false;flight.launch(state,sim,api);
+    updatePause();refresh.forEach(f=>f());
+  }
+};
+scene.onlostpointercapture=e=>{
+  if(drag?.id===e.pointerId){sim.held=false;drag=null}
+};
 scene.onkeydown=e=>{
   if(!locked&&!challenge&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&lab.key?.(state,sim,e,api)){
+    if(lab===flight){sim.paused=false;updatePause()}
     e.preventDefault();controls();
   }
 };
@@ -698,10 +807,13 @@ let last=0,elapsed=0,grid,previousStill;
 function frame(now){
   const seconds=Math.min(.05,(now-last)/1000);
   last=now;
+  if(home)demoFrame(now);
   if(document.hidden||home||!lab){requestAnimationFrame(frame);return}
   if(!locked&&(!$('dialog').open||!sim.initialized)){
     sim.initialized=true;
-    elapsed+=seconds;
+    const dt=sim.paused?(sim.step||0):seconds*(sim.slow ? .25 : 1);
+    sim.step=0;
+    elapsed+=dt;
     const wasTripped=sim.tripped,wasMoving=sim.moving;
     if(challenge&&lab===kinetics){
       if(challenge.running){
@@ -714,7 +826,7 @@ function frame(now){
         if(!challenge.left)finishTrial();
       }
     }else{
-      lab.update(state,sim,sim.paused?0:seconds,api);
+      lab.update(state,sim,dt,api);
       if(challenge?.running&&lab===flight&&!sim.moving)finishTrial();
     }
     if(wasTripped!==sim.tripped||wasMoving!==sim.moving)refresh.forEach(f=>f());
@@ -723,8 +835,8 @@ function frame(now){
   const stacked=lab===kinetics&&w<=550&&h>=w*.8;
   if(w&&h){
     // Avoid redrawing thousands of identical frames while studying a static diagram.
-    const still=locked||(lab===optics&&!sim.pulse)||(lab.measure&&![4,7,8,10].includes(station));
-    const stamp=still?[station,mode,locked,progress.lens,w,h,dpr,...Object.values(state)].join():null;
+    const still=locked||(sim.paused&&lab.measure)||(lab===optics&&!sim.pulse)||(lab.measure&&!animated.includes(station));
+    const stamp=still?[station,mode,locked,progress.lens,w,h,dpr,sim.time,sim.angle,sim.side,...Object.values(state)].join():null;
     if(still&&stamp===previousStill){requestAnimationFrame(frame);return}
     previousStill=stamp;
     const pw=Math.round(w*dpr),ph=Math.round(h*dpr);
@@ -751,7 +863,7 @@ function frame(now){
     offsetX=(w-width*scale)/2;offsetY=(h-height*scale)/2;
     ctx.setTransform(scale*dpr,0,0,scale*dpr,offsetX*dpr,offsetY*dpr);
     ctx.save();
-    const values=lab.draw(ctx,state,sim,progress.lens,locked||api.reduced?0:elapsed,locked,stacked);
+    const values=lab.draw(ctx,state,sim,progress.lens,locked||(lab===circuits&&api.reduced)?0:elapsed||.001,locked,stacked);
     ctx.restore();
     values.forEach((v,i)=>{if(metrics[i].textContent!==v)metrics[i].textContent=v});
   }
