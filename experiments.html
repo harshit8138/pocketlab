@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open PocketLab experiments</title>
+<style>body{background:#10171f;color:#daf2f1;font:18px system-ui;margin:12vh auto;max-width:28em;padding:20px}a{color:#63e2d0}</style>
+<h1>PocketLab</h1>
+<p>Opening the experiment library…</p>
+<a href="./">Open PocketLab</a>
+<script>
+// This path was absent from older offline copies. Let a previous worker
+// finish switching to the new, complete set of files before opening the lab.
+(async()=>{
+  const next=new URL('./',location.href);
+  next.hash=location.hash;
+  const open=()=>location.replace(next.href);
+  const sw=navigator.serviceWorker;
+  if(!sw?.controller)return open();
+  const done=new Promise(resolve=>sw.addEventListener('controllerchange',resolve,{once:true}));
+  try{
+    await Promise.race([new Promise(r=>setTimeout(r,8000)),(async()=>{
+      const reg=await sw.getRegistration();
+      await reg.update();
+      if(reg.installing||reg.waiting||reg.active?.state==='activating')await done;
+    })()]);
+  }catch{}
+  open();
+})();
+</script>
+</html>

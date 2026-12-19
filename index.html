@@ -15,8 +15,8 @@
 <noscript>PocketLab needs JavaScript to run the experiments. Enable it and reload this page.</noscript>
 <header>
   <div class="wrap bar">
-    <div class="brand"><span id="logo"></span>Pocket<span>Lab</span></div>
-    <nav aria-label="Lab stations"></nav>
+    <button class="brand" id="brand" aria-label="PocketLab home"><span id="logo"></span>Pocket<span>Lab</span></button>
+    <nav aria-label="Explore"><button id="browse">Experiments</button><button id="challenges">Challenges <span id="score"></span></button></nav>
     <div class="tools">
       <button id="badges" title="Discovery badges" aria-label="Discovery badges"><span id="trophy"></span><span id="count">0/6</span></button>
       <button id="sound" title="Sound"></button>
@@ -25,10 +25,19 @@
   </div>
 </header>
 <main class="wrap">
+  <section id="library" hidden>
+    <div class="libhead">
+      <div><h1>Experiment library</h1><p>12 stations · 36 predictions · 72 challenges</p></div>
+      <button id="random" class="primary"><span data-icon="random"></span>Surprise me</button>
+    </div>
+    <div id="filters" role="group" aria-label="Filter stations"></div>
+    <div id="plates"></div>
+  </section>
+  <div id="workbench" hidden>
   <section class="intro">
-    <div><div class="eyebrow">STATION <span id="num"></span></div><h1></h1></div>
+    <div><button id="allLabs">All experiments</button><h1 id="labTitle"></h1></div>
     <div class="actions">
-      <button id="challenges"><span data-icon="target"></span>Challenges <span id="score"></span></button>
+
       <button id="lens" role="switch" aria-checked="false"><span data-icon="scan"></span>X-Ray Math<i class="toggle"></i></button>
       <button id="share"><span data-icon="share"></span>Share puzzle</button>
     </div>
@@ -53,9 +62,11 @@
       <section id="trial" hidden></section>
     </aside>
   </div>
+  <section id="related" aria-label="Station challenges"></section>
+  </div>
   <footer>
     <div id="offline" role="status"><span data-icon="cloud"></span><span>Checking offline status</span></div>
-    <button id="model">How the model works</button>
+    <span id="edition">PocketLab 6</span><button id="model">How the model works</button>
     <button id="install"><span data-icon="download"></span>Install Lab App</button>
   </footer>
 </main>

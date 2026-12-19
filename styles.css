@@ -311,3 +311,99 @@ body.testing[data-lab=flight] #controls .fine button{width:auto;background:#1b25
   nav button{font-size:12px;gap:2px}
   nav img{width:16px;height:16px}
 }
+
+/* Experiment library */
+body{font-size:16px}
+#brand{border:0;padding:0;gap:0;min-height:44px}
+#brand:hover{background:none}
+#browse,#challenges{color:var(--muted);border:none}
+#browse[aria-pressed=true],#challenges:hover,#browse:hover{color:var(--accent)}
+#score{display:inline;font-size:13px;color:var(--accent)}
+body[data-lab=library] #model{display:none}
+#edition{font:13px var(--mono)}
+.libhead{display:flex;align-items:center;justify-content:space-between;padding:38px 0 24px;gap:16px}
+.libhead h1{margin:0;font-size:clamp(30px,3.2vw,44px);letter-spacing:-1.6px}
+.libhead p{margin:8px 0 0;color:var(--muted);font-size:16px}
+#random{min-height:44px;padding:0 18px;font-size:15px}
+#filters{display:flex;flex-wrap:wrap;gap:8px 22px;border-bottom:1px solid var(--line);margin-bottom:24px}
+#filters button{background:none;padding:0 1px;min-height:44px;font-size:15px;color:var(--muted);border:0;border-radius:0;border-bottom:3px solid transparent}
+#filters button:hover{color:var(--ink)}
+#filters [aria-pressed=true]{color:var(--accent);border-color:currentColor}
+#plates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.plate{padding:0;display:block;min-width:0;text-align:left;align-self:stretch;border:1px solid #34414c;background:#171f28;border-radius:10px;overflow:hidden;position:relative;transition:border-color .15s}
+.plate:hover,.plate:focus-visible{border-color:var(--tone);background:#202c37}
+.plate canvas{width:100%;display:block;background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--tone) 10%,#111923),transparent 80%),radial-gradient(#26333f 1px,transparent 1px) 0 0/18px 18px,#101820;border-bottom:1px solid #303d49}
+.plateName{display:flex;align-items:center;justify-content:space-between;margin:16px 18px 4px;font-size:21px;font-weight:700;letter-spacing:-.5px}
+.plateName svg,.plateName small{color:var(--tone)}
+.plateName small{font:13px var(--mono)}
+.caption{display:block;color:#bdcad5;margin:0 18px 17px;font-size:16px;font-weight:400;line-height:1.42;min-height:2.84em}
+#allLabs{min-height:32px;color:var(--accent);padding:0 2px;font-size:14px}
+#related{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px 20px;margin:28px 0 14px}
+#related h2{grid-column:1/-1;padding-bottom:14px}
+#related button{justify-content:flex-start;text-align:left;border-top:1px solid var(--line);border-radius:0;min-height:54px;padding:6px 3px;font-size:15px}
+#related button span{min-width:58px;color:var(--muted);font:14px var(--mono)}
+#related svg{margin-left:auto;color:var(--accent);width:17px}
+#related [aria-current=step]{color:var(--accent)}
+#track i{flex:none;width:5px;height:18px;border-radius:1px}
+#chooseStation{margin-bottom:16px}
+#track h3{margin:16px 0 6px}
+#track button{scroll-margin-top:80px}
+#track small{display:inline}
+#reload{position:fixed;bottom:20px;right:20px;z-index:10}
+#controls select,#chooseStation{appearance:none;padding-right:32px;background:#10171e url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' width='16' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m3 6 5 5 5-5' fill='none' stroke='%23c5d7e3' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center}
+#hypothesis .choice button{min-height:40px;font-size:14px}
+#trial{font-size:16px}
+#log div{font-size:13px}
+#outcome b{margin-bottom:3px}
+#test:disabled{opacity:.8}
+.focus #related{display:none}
+@media(max-width:930px){
+  #plates{gap:14px}
+  .plateName,.caption{margin-left:13px;margin-right:13px}
+  .caption{min-height:4.26em}
+  #related{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:740px){
+  #plates{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .libhead{padding:22px 0 14px;flex-wrap:wrap;gap:12px}
+  #filters{gap:0 14px;margin-bottom:14px}
+  #filters button{font-size:14px}
+  nav button{font-size:16px}
+  .intro{gap:10px;padding:16px 0}
+  #labTitle{margin-top:3px}
+  .actions{align-self:stretch}.actions button{font-size:14px}
+  #hypothesis,.testing #hypothesis{font-size:16px}
+}
+@media(max-width:580px){
+  #related{grid-template-columns:1fr}
+  #plates{gap:12px}
+  .plateName{margin:11px 10px 4px;font-size:17px}
+  .plateName small{font-size:12px}
+  .plateName svg{width:16px}
+  .caption{font-size:14px;margin:0 10px 12px;min-height:4.26em}
+  .libhead p{font-size:14px}
+  #random{width:100%}
+  #filters{justify-content:center;gap:0 12px}
+  #filters button{min-height:38px}
+  #track button{font-size:14px;gap:6px}
+  #track small{font-size:12px}
+  #content:has(#track){padding:12px}
+  #edition{order:4;text-align:center;width:100%;margin-top:6px}
+}
+@media(max-width:380px){
+  .plateName{font-size:16px;display:block}
+  .plateName small,.plateName svg{display:none}
+  .caption{min-height:5.68em}
+  nav button{font-size:14px}
+}
+#challenges{gap:9px}
+body[data-lab=library] .plate{display:flex;flex-direction:column;align-items:stretch;justify-content:start;gap:0}
+body[data-lab=library] .plate[hidden]{display:none}
+#controls .group button.soft{white-space:normal}
+#trial .follow,#hypothesis .follow{line-height:1.4}
+#controls .group select{max-width:100%}
+@media(max-width:580px){
+  .caption{min-height:0}
+  .trialButtons button{font-size:14px}
+  .intro .actions button{gap:5px}
+}

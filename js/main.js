@@ -5,10 +5,16 @@ import * as kinetics from './lab-kinetics.js';
 import * as flight from './lab-flight.js';
 import * as challenges from './challenges.js';
 
-const labs = [optics,circuits,kinetics,flight];
+import * as instruments from './instruments.js';
+import * as investigations from './investigations.js';
+const labs = [optics,circuits,kinetics,flight,...instruments.labs];
+challenges.list.push(...investigations.build(labs));
+const rank=i=>challenges.list[i].difficulty??Math.floor(i/4);
+const sequence=challenges.list.map((_,i)=>i).sort((a,b)=>rank(a)-rank(b));
 const totalMysteries=labs.length*3;
 const $ = selector => document.querySelector(selector);
 const paths = {
+  random:'M3 6h3c6 0 6 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3',
   mail:'M3 5h18v14H3z M3 6l9 7 9-7',
   sound:'M3 9h4l5-4v14l-5-4H3z M16 9q3 3 0 6 M19 5q6 7 0 14',
   mute:'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6l-6 6',
@@ -60,7 +66,7 @@ const badgeInfo=[
   ['Molecule Maker','Make a product molecule.'],
   ['First Hypothesis','Test a prediction.'],
   ['Lab Explorer','Solve a mystery at each station.'],
-  ['Master Scientist','Investigate all twelve mysteries.']
+  ['Master Scientist','Investigate all 36 mysteries.']
 ];
 let progress={badges:[],solved:[],completed:[],sound:true,lens:false};
 try {
@@ -121,7 +127,7 @@ function preferences(){
   save();
 }
 preferences();
-$('#sound').onclick=()=>{progress.sound=!progress.sound;preferences()};
+$('#sound').onclick=()=>{progress.sound=!progress.sound;if(!progress.sound)previousSound?.disconnect();preferences()};
 $('#lens').onclick=()=>{progress.lens=!progress.lens;preferences()};
 function modal(title,html){
   $('#modalTitle').textContent=title;
@@ -136,18 +142,142 @@ $('#note').onclick=()=>{
 };
 $('#model').onclick=()=>modal(lab.name+' · How the model works',lab.explanation);
 $('#badges').onclick=()=>modal('Discovery Badges',badgeInfo.map(([title,hint],i)=>
-  '<div class="row">'+(progress.badges.includes(i)?illustration('trophy',26).outerHTML:icon('diamond'))+'<div>'+title+'<small>'+hint+'</small></div>'+(progress.badges.includes(i)?'Earned':'Locked')+'</div>').join('')+'<strong>'+progress.solved.length+' of 12 mysteries explored</strong>');
+  '<div class="row">'+(progress.badges.includes(i)?illustration('trophy',26).outerHTML:icon('diamond'))+'<div>'+title+'<small>'+hint+'</small></div>'+(progress.badges.includes(i)?'Earned':'Locked')+'</div>').join('')+'<strong>'+progress.solved.length+' of 36 mysteries explored</strong>');
 
 const scene=$('#scene'),ctx=scene.getContext('2d');
 let station,lab,state,sim,mode,prediction,locked,challenge,drag,scale,offsetX,offsetY;
 const sessions=[];
 const sandboxes=[];
 const portable=document.documentElement.hasAttribute('data-portable');
-const api={award,tone,notify, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
+const api={award,tone,notify,playPair, reduced:matchMedia('(prefers-reduced-motion: reduce)').matches};
 function defaults(module){
   return Object.fromEntries(Object.entries(module.fields).map(([key,f])=>[key,f[2]]));
 }
-function switchLab(index,setup,task){
+const questions=[
+  'Can you trap light inside a diamond?',
+  'Can one LED go dark while the other stays on?',
+  'Can you speed up a reaction without heating it?',
+  'Can two different arcs land on the same spot?',
+  'Would a clock run slow on the Moon?',
+  'Can a smaller force lift a bigger load?',
+  'Why can a heavy ship float when a coin sinks?',
+  'Can you make two steady notes pulse?',
+  'What happens when you squeeze a gas?',
+  'Does mixing hot and cold always give the average?',
+  'Do higher satellites fly faster?',
+  'Can you double a shadow by moving a puppet?'
+];
+const themes=['Light & sound','Circuits & matter','Movement','Earth & space'];
+const groups=[[0,7,11],[1,2,8,9],[3,4,5],[6,10,3,4]];
+const order=[10,0,7,6,3,1,11,2,5,8,4,9];
+let home=false,filter=-1,previousSound;
+function playPair(a,b){
+  if(!progress.sound){notify('Enable sound in the top bar to listen.');return}
+  unlockAudio();
+  if(!audio){notify('Audio is unavailable in this browser.');return}
+  previousSound?.disconnect();
+  const gain=audio.createGain(), t=audio.currentTime;
+  previousSound=gain;
+  gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(.04,t+.04);
+  gain.gain.setValueAtTime(.04,t+1.92);gain.gain.linearRampToValueAtTime(0,t+2);
+  gain.connect(audio.destination);
+  for(const hz of [a,b]){
+    const osc=audio.createOscillator();osc.frequency.value=hz;
+    osc.connect(gain);osc.start(t);osc.stop(t+2);
+  }
+}
+function thumbnail(module){
+  const pic=document.createElement('canvas');
+  pic.width=800;pic.height=350;pic.setAttribute('aria-hidden','true');
+  const c=pic.getContext('2d'),s=defaults(module),m=module.create(s);
+  const quiet={award(){},tone(){},reduced:true};
+  if(module===flight){s.pitch=46;module.launch(s,m,quiet)}
+  if(module===optics)s.material=3;
+  module.update(s,m,.16,quiet);
+  c.translate(0,-19);
+  // The compact plates show the instruments. Full readouts live on the bench.
+  c.fillText=()=>{};
+  module.draw(c,s,m,false,0,false,false);
+  return pic;
+}
+function completedAt(i){
+  return progress.completed.filter(id=>challenges.list[id].lab===i).length;
+}
+function library(){
+  if(document.body.classList.contains('focus'))expand();
+  previousSound?.disconnect();
+  if($('dialog').open)$('dialog').close();
+  home=true;
+  document.documentElement.style.setProperty('--accent','#63e2d0');
+  document.body.dataset.lab='library';
+  $('#workbench').hidden=true;
+  $('#library').hidden=false;
+  $('#browse').setAttribute('aria-pressed','true');
+  $('#plates').replaceChildren();
+  for(const i of order){
+    const item=labs[i],b=document.createElement('button');
+    b.className='plate';b.style.setProperty('--tone',item.color);
+    b.dataset.id=i;b.hidden=filter>=0&&!groups[filter].includes(i);
+    b.onclick=()=>{location.hash='lab='+(i+1)};
+    const done=completedAt(i);
+    b.innerHTML='<span class="plateName">'+item.name+(done?'<small>'+done+'/6 solved</small>':icon('play'))+'</span><span class="caption">'+questions[i]+'</span>';
+    b.prepend(thumbnail(item));$('#plates').append(b);
+  }
+  window.scrollTo(0,0);
+}
+function goHome(){
+  if(location.hash==='#library')library();
+  else location.hash='library';
+}
+$('#brand').onclick=$('#browse').onclick=goHome;
+for(const [i,name] of ['All stations',...themes].entries()){
+  const b=document.createElement('button');b.textContent=name;
+  b.setAttribute('aria-pressed',i===0);
+  b.onclick=()=>{
+    filter=i-1;
+    for(const el of $('#filters').children)el.setAttribute('aria-pressed',el===b);
+    for(const tile of $('#plates').children)tile.hidden=filter>=0&&!groups[filter].includes(+tile.dataset.id);
+  };
+  $('#filters').append(b);
+}
+function showLab(i){
+  const restore=(i===station?mode:sessions[i]?.mode)>=0;
+  switchLab(i);
+  if(!restore){
+    // Start with an observation to test. Free Play is always one tap away.
+    const featured=[2,2,2,1,3,1,1,1,1,1,1,1][i];
+    const first=[featured,1,2,3].find(n=>!progress.solved.includes(i*3+n));
+    if(first)chooseMode(first);
+  }
+  window.scrollTo(0,0);
+}
+function showRelated(){
+  const root=$('#related');root.replaceChildren();
+  const title=document.createElement('h2');
+  title.textContent=lab.name+' challenges';root.append(title);
+  for(const i of sequence.filter(i=>challenges.list[i].lab===station)){
+    const b=document.createElement('button');
+    b.innerHTML='<span>'+level(i)+'</span>'+challenges.list[i].title+(progress.completed.includes(i)?icon('check'):icon('play'));
+    b.onclick=()=>openChallenge(i);
+    b.setAttribute('aria-current',challenge?.id===i?'step':'false');
+    root.append(b);
+  }
+}
+$('#random').onclick=()=>{
+  const candidates=sequence.filter(i=>filter<0||groups[filter].includes(challenges.list[i].lab));
+  const unseen=candidates.filter(i=>!progress.completed.includes(i));
+  // Build confidence with an easier task before offering the tougher ones.
+  const fresh=unseen.filter(i=>rank(i)<=rank(unseen[0])+1);
+  const choices=fresh.length?fresh:candidates.filter(i=>challenges.list[i].make);
+  const id=choices[Math.floor(Math.random()*choices.length)],rule=challenges.list[id];
+  openChallenge(id,rule.make?Math.floor(Math.random()*rule.count):undefined);
+};
+
+$('#allLabs').onclick=goHome;
+function switchLab(index,setup,task,variant){
+  previousSound?.disconnect();
+  home=false;$('#library').hidden=true;$('#workbench').hidden=false;
+  $('#browse').setAttribute('aria-pressed','false');
   if(lab)$('#toast').textContent='';
   if(lab){
     sessions[station]={mode,state,sim,prediction,locked,challenge};
@@ -157,22 +287,14 @@ function switchLab(index,setup,task){
   document.documentElement.style.setProperty('--accent',lab.color);
   document.body.dataset.lab=lab.name.toLowerCase();
   $('#deck-title').textContent=lab.deck;
-  $('#num').textContent='0'+(index+1);
-  $('h1').textContent=lab.title;
-  document.querySelectorAll('nav button').forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+  $('#labTitle').textContent=lab.title;
   if(task!==undefined){
-    start(-1,null,task);
-  }else if(!setup&&sessions[index]){
+    start(-1,null,task,variant);
+  }else if(!setup&&sessions[index]?.mode>=0){
     ({mode,state,sim,prediction,locked,challenge}=sessions[index]);
     renderStation();
   }else start(0,setup);
 }
-labs.forEach(({name},i)=>{
-  const b=document.createElement('button');
-  b.append(illustration(name,23),name);
-  b.onclick=()=>switchLab(i);
-  $('nav').append(b);
-});
 function chooseMode(n){
   if(n===mode)return;
   $('#toast').textContent='';
@@ -183,19 +305,28 @@ function chooseMode(n){
     renderStation();
   }else start(n);
 }
-function start(n,setup,task){
+function start(n,setup,task,variant){
   mode=n;prediction=null;locked=n>0;
-  challenge=n===-1?{id:task,rule:challenges.list[task],log:[],hints:0}:null;
+  const base=challenges.list[task];
+  const rule=base?.make&&variant>=0&&variant<base.count?base.make(variant):base;
+  challenge=n===-1?{id:task,rule,log:[],hints:0}:null;
   state={...defaults(lab),...(setup||challenge?.rule.setup||lab.mysteries[n-1]?.setup)};
   sim=lab.create(state);
   if(challenge?.rule.ghost)sim.reference=flight.arc({...state,pitch:challenge.rule.ghost});
   renderStation();
 }
+function challengeHash(){
+  return '#challenge='+(challenge.id+1)+(challenge.rule.make?'-'+challenge.rule.variant:'');
+}
 function renderStation(){
+  showRelated();
   previousStill=null;drag=null;
-  if(!portable&&(challenge||location.hash.startsWith('#challenge='))){
-    const hash=challenge?'#challenge='+(challenge.id+1):'';
-    if(location.hash!==hash)history.replaceState(null,'',location.pathname+location.search+hash);
+  if(location.protocol!=='about:'&&(challenge||location.hash.startsWith('#challenge='))){
+    const hash=challenge?challengeHash():'#lab='+(station+1);
+    if(location.hash!==hash){
+      if(challenge&&!location.hash.startsWith('#challenge='))history.pushState(null,'',hash);
+      else history.replaceState(null,'',hash);
+    }
   }
   $('.live span').textContent=locked?'Predict':'Live';
   $('.live').classList.toggle('idle',locked);
@@ -234,16 +365,16 @@ function hypothesis(){
   if(!mode)return;
   if(challenge){
     const {id,rule}=challenge;
-    area.innerHTML='<div class="eyebrow">'+level(id)+' · '+(id+1)+' / '+challenges.list.length+'</div><h2>'+rule.title+'</h2>'+rule.goal;
+    area.innerHTML='<div class="eyebrow">'+level(id)+' · '+(sequence.indexOf(id)+1)+' / '+challenges.list.length+'</div><h2>'+rule.title+'</h2>'+rule.goal;
     return;
   }
   if(!locked){
     const [result,reason]=sim.observation;
     area.innerHTML='<b>'+(prediction===result?'Prediction confirmed.':'You picked “'+m.answers[prediction]+'”. The test showed “'+m.answers[result]+'”.')+'</b> '+reason;
-    const related=challenges.list.findIndex((rule,id)=>rule.lab===station&&!progress.completed.includes(id));
+    const related=sequence.find(id=>challenges.list[id].lab===station&&!progress.completed.includes(id))??-1;
     const follow=document.createElement('button');
     follow.className='follow';
-    follow.textContent=related===-1?'Explore challenges →':'Try it yourself · '+challenges.list[related].title+' →';
+    follow.textContent=related===-1?'Explore challenges':'Try it yourself · '+challenges.list[related].title+'';
     follow.onclick=()=>related===-1?showChallenges():openChallenge(related);
     area.append(follow);
     return;
@@ -271,7 +402,7 @@ function hypothesis(){
     buttons.forEach((button,i)=>{if(i<m.answers.length)button.disabled=true});
   }
 }
-function level(i){return challenges.levels[Math.floor(i/4)]}
+function level(i){return challenges.levels[rank(i)]}
 function score(){
   $('#score').textContent=progress.completed.length+'/'+challenges.list.length;
 }
@@ -281,33 +412,45 @@ function showChallenges(){
   const done=progress.completed;
   modal('Challenges · '+$('#score').textContent,'<div id="track"></div>');
   const track=$('#track');
-  for(const [i,item] of challenges.list.entries()){
-    if(i%4===0){
-      const title=document.createElement('h3');
-      title.textContent=level(i);
-      track.append(title);
+  const filters=document.createElement('select');filters.id='chooseStation';filters.setAttribute('aria-label','Challenge station');
+  filters.add(new Option('All stations',-1));
+  labs.forEach((l,i)=>filters.add(new Option(l.name,i)));
+  track.before(filters);
+  filters.onchange=()=>populate(+filters.value);
+  function populate(selected){
+    track.replaceChildren();
+    let last=-1;
+    for(const i of sequence){
+      const item=challenges.list[i];
+      if(selected!==-1&&item.lab!==selected)continue;
+      if(last!==rank(i)){
+        last=rank(i);
+        const title=document.createElement('h3');
+        title.textContent=level(i);
+        track.append(title);
+      }
+      const b=document.createElement('button');
+      const lab=labs[item.lab];
+      b.innerHTML='<span>'+(done.includes(i)?icon('check'):String(sequence.indexOf(i)+1).padStart(2,'0'))+'</span>'+
+        '<i style="background:'+lab.color+'"></i>'+item.title+'<small>'+lab.name+'</small>';
+      if(done.includes(i))b.setAttribute('aria-label',item.title+', '+lab.name+', completed');
+      if(!home&&challenge?.id===i)b.setAttribute('aria-current','step');
+      b.onclick=()=>{
+        if(!home&&challenge?.id===i)$('dialog').close();
+        else openChallenge(i);
+      };
+      track.append(b);
     }
-    const b=document.createElement('button');
-    const lab=labs[item.lab];
-    b.innerHTML='<span>'+(done.includes(i)?icon('check'):String(i+1).padStart(2,'0'))+'</span>'+
-      illustration(lab.name,22).outerHTML+item.title+'<small>'+lab.name+'</small>';
-    if(done.includes(i))b.setAttribute('aria-label',item.title+', '+lab.name+', completed');
-    if(challenge?.id===i)b.setAttribute('aria-current','step');
-    b.onclick=()=>{
-      if(challenge?.id===i)$('dialog').close();
-      else openChallenge(i);
-    };
-    track.append(b);
+    $('dialog').scrollTop=0;
   }
-  const next=challenge?.id??challenges.list.findIndex((_,i)=>!done.includes(i));
-  if(next>=0)track.querySelectorAll('button')[next].scrollIntoView({block:'nearest'});
+  populate(-1);
 }
-function openChallenge(i){
+function openChallenge(i,variant){
   $('dialog').close();
   if(document.body.classList.contains('focus'))expand();
-  switchLab(challenges.list[i].lab,null,i);
+  switchLab(challenges.list[i].lab,null,i,variant);
   $('#backList').focus({preventScroll:true});
-  $('.layout').scrollIntoView({block:'start'});
+  window.scrollTo(0,0);
 }
 function renderTrial(){
   const {rule,log,running}=challenge;
@@ -317,6 +460,12 @@ function renderTrial(){
   panel.innerHTML='<div class="trialButtons"><button id="test" class="primary">'+(running?'Testing…':label)+'</button>'+
     '<button id="hint" class="soft"></button></div>'+
     '<div id="clue"></div><div id="outcome" role="status"></div><div id="log"></div>';
+  if(rule.make){
+    const another=document.createElement('button');another.textContent='New target';
+    another.className='follow';another.id='another';another.disabled=!!running;
+    another.onclick=()=>openChallenge(challenge.id,(rule.variant+1+Math.floor(Math.random()*(rule.count-1)))%rule.count);
+    panel.append(another);
+  }
   $('#test').disabled=!!running;
   $('#test').onclick=runTrial;
   function showHint(){
@@ -331,10 +480,11 @@ function renderTrial(){
   if(!running){
     box.innerHTML='<b>'+(last.ok?'Solved':'Trial '+log.length)+'</b> '+(last.ok?rule.why:last.feedback);
     if(last.ok){
-      const next=challenges.list.findIndex((_,i)=>i>challenge.id&&!progress.completed.includes(i));
+      const rest=sequence.slice(sequence.indexOf(challenge.id)+1);
+      const next=[...rest,...sequence].find(i=>!progress.completed.includes(i))??-1;
       const go=document.createElement('button');
       go.className='follow';go.id='next';
-      go.textContent=next<0?(progress.completed.length===challenges.list.length?'All 16 solved · Review':'All challenges')+' →':'Next · '+challenges.list[next].title+' →';
+      go.textContent=next<0?(progress.completed.length===challenges.list.length?'All 72 solved · Review':'All challenges')+'':'Next · '+challenges.list[next].title+'';
       go.onclick=()=>next<0?showChallenges():openChallenge(next);
       box.append(go);
     }
@@ -366,13 +516,13 @@ function runTrial(){
 }
 function finishTrial(){
   const {id,rule,log}=challenge;
-
   const [ok,note,feedback]=rule.check(state,sim,log,lab);
-  log.push({s:{...state},hit:sim.path?.hit,ok,note,feedback});
+  const input=lab.inputs?.filter(f=>rule.keys.includes(f.key)).map(f=>f.options?.[state[f.key]]??f.format?.(state[f.key])??(state[f.key]+f.unit)).join(' · ');
+  log.push({s:{...state},hit:sim.path?.hit,ok,note:input?input+' / '+note:note,feedback});
   challenge.running=false;
   if(ok){
     if(!progress.completed.includes(id))progress.completed.push(id);
-    save();score();tone([392,523,659],.21);
+    save();score();showRelated();tone([392,523,659],.21);
   }
   $('#controls').inert=false;
   updatePause();renderTrial();
@@ -393,7 +543,7 @@ function updatePause(){
   $('.live span').textContent=locked?'Predict':sim.paused?'Paused':'Live';
 }
 $('#pause').onclick=()=>{sim.paused=!sim.paused;updatePause()};
-$('#reset').onclick=()=>start(mode,null,challenge?.id);
+$('#reset').onclick=()=>start(mode,null,challenge?.id,challenge?.rule.variant);
 function expand(){
   const on=document.body.classList.toggle('focus');
   sizeView();
@@ -427,7 +577,7 @@ function controls(){
   root.style.opacity=locked ? .55 : 1;
   for(let group of lab.controls(state,sim)){
     if(challenge){
-      group=group.filter(item=>challenge.rule.keys.includes(item.key)||(lab===circuits&&item.type==='action'&&challenge.rule.keys.includes('r2')));
+      group=group.filter(item=>challenge.rule.keys.includes(item.key)||(item.type==='action'&&(lab.listen||lab===circuits&&challenge.rule.keys.includes('r2'))));
       if(!group.length)continue;
     }
     const box=document.createElement('div');box.className='group';root.append(box);
@@ -548,7 +698,7 @@ let last=0,elapsed=0,grid,previousStill;
 function frame(now){
   const seconds=Math.min(.05,(now-last)/1000);
   last=now;
-  if(document.hidden){requestAnimationFrame(frame);return}
+  if(document.hidden||home||!lab){requestAnimationFrame(frame);return}
   if(!locked&&(!$('dialog').open||!sim.initialized)){
     sim.initialized=true;
     elapsed+=seconds;
@@ -573,7 +723,7 @@ function frame(now){
   const stacked=lab===kinetics&&w<=550&&h>=w*.8;
   if(w&&h){
     // Avoid redrawing thousands of identical frames while studying a static diagram.
-    const still=locked||(lab===optics&&!sim.pulse);
+    const still=locked||(lab===optics&&!sim.pulse)||(lab.measure&&![4,7,8,10].includes(station));
     const stamp=still?[station,mode,locked,progress.lens,w,h,dpr,...Object.values(state)].join():null;
     if(still&&stamp===previousStill){requestAnimationFrame(frame);return}
     previousStill=stamp;
@@ -650,7 +800,7 @@ $('#share').onclick=()=>{
     const share=document.createElement('button');
     share.textContent='Copy challenge link';
     share.className='soft';share.id='copyChallenge';
-    share.onclick=()=>copy(location.origin+location.pathname+'#challenge='+(challenge.id+1));
+    share.onclick=()=>copy(location.origin+location.pathname+challengeHash());
     $('#content').prepend(share);
   }
   async function copy(text){
@@ -668,9 +818,12 @@ $('#share').onclick=()=>{
   };
 };
 function route(){
-  const match=/^#challenge=([1-9]\d?)$/.exec(location.hash);
+  if(!location.hash||location.hash==='#library'){library();return}
+  const direct=/^#lab=([1-9]\d?)$/.exec(location.hash);
+  if(direct&&labs[direct[1]-1]){showLab(direct[1]-1);return}
+  const match=/^#challenge=([1-9]\d?)(?:-(\d{1,3}))?$/.exec(location.hash);
   if(match&&challenges.list[match[1]-1]){
-    openChallenge(match[1]-1);
+    openChallenge(match[1]-1,match[2]===undefined?undefined:Number(match[2]));
     return;
   }
   if(location.hash.startsWith('#p=')&&loadCode(location.hash.slice(3)))return;
@@ -705,12 +858,19 @@ async function offline(){
   }
   try{
     const workers=navigator.serviceWorker;
+    const previous=workers.controller;
+    if(previous)workers.addEventListener('controllerchange',()=>{
+      const update=document.createElement('button');
+      update.textContent='Update available · Reload PocketLab';update.className='primary';update.id='reload';
+      update.onclick=()=>location.reload();document.body.append(update);
+    },{once:true});
     const url=new URL('./sw.js',location.href);
     // An existing controller already handles reloads, even while update checks are offline.
     if(workers.controller?.scriptURL!==url.href){
-      await workers.register(url);
+      await workers.register(url,{updateViaCache:'none'});
       await workers.ready;
     }
+    if(previous&&navigator.onLine)workers.getRegistration().then(r=>r?.update()).catch(()=>{});
     const active=workers.controller?.scriptURL===url.href?workers.controller:(await workers.ready).active;
     const channel=new MessageChannel();
     const timeout=setTimeout(()=>{status.textContent='Offline cache unverified'},5000);
